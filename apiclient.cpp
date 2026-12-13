@@ -7,6 +7,7 @@
 
 namespace {
 constexpr int kTimeoutMs = 15000;
+constexpr int kUploadTimeoutMs = 90000; // photos on slow links
 
 QString errorText(QNetworkReply *reply, const QByteArray &data)
 {
@@ -45,7 +46,7 @@ void ApiClient::send(const QByteArray &verb, const QString &path, const QByteArr
                      const QByteArray &contentType, QObject *context, JsonCallback cb)
 {
     QNetworkRequest req{QUrl(m_baseUrl + path)};
-    req.setTransferTimeout(kTimeoutMs);
+    req.setTransferTimeout(body.isEmpty() ? kTimeoutMs : kUploadTimeoutMs);
     if (!contentType.isEmpty())
         req.setHeader(QNetworkRequest::ContentTypeHeader, contentType);
 

@@ -121,6 +121,7 @@ private:
     QAction *m_photoAct = nullptr;
     QAction *m_deleteAct = nullptr;
 
+    int m_selectAfterLoad = 0;
     int m_pending = 0;
     bool m_loadFailed = false;
     QString m_loadError;

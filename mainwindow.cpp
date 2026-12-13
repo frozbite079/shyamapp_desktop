@@ -550,7 +550,8 @@ void MainWindow::finishLoad()
         m_connection->setText(tr("Offline – showing last loaded data"));
     } else {
         setBanner({});
-        const int id = selectedId();
+        const int id = m_selectAfterLoad > 0 ? m_selectAfterLoad : selectedId();
+        m_selectAfterLoad = 0;
         m_model->setItems(m_loadedItems);
         m_batches = m_loadedBatches;
         refreshDashboard();
@@ -561,6 +562,7 @@ void MainWindow::finishLoad()
             for (int r = 0; r < m_proxy->rowCount(); ++r) {
                 if (m_proxy->index(r, ApplianceModel::Id).data(Qt::UserRole).toInt() == id) {
                     m_table->selectRow(r);
+                    m_table->scrollTo(m_proxy->index(r, ApplianceModel::Id));
                     break;
                 }
             }
@@ -719,7 +721,14 @@ void MainWindow::addItem()
     const QString serial = dialog.serial();
 
     auto create = [this, payload]() {
-        m_api.postJson("/appliances", payload, this, [this](const QJsonDocument &, const QString &error) {
+        m_api.postJson("/appliances", payload, this, [this](const QJsonDocument &doc, const QString &error) {
+            if (error.isEmpty()) {
+                // New rows sort to the bottom; jump to the new one so it is visible.
+                m_selectAfterLoad = doc.object().value("id").toInt();
+                m_search->clear();
+                m_filter->setCurrentIndex(0);
+                showPage(1);
+            }
             report(error, tr("Item added"));
         });
     };
