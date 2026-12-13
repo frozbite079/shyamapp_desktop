@@ -1,0 +1,5 @@
+build/
+.qtcreator/
+*.user
+*.autosave
+.DS_Store
