@@ -436,7 +436,7 @@ QWidget *MainWindow::buildInventory()
     m_table = new QTableView;
     m_table->setModel(m_proxy);
     setupTable(m_table);
-    m_table->sortByColumn(ApplianceModel::Id, Qt::DescendingOrder);
+    m_table->sortByColumn(ApplianceModel::Id, Qt::AscendingOrder);
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
     m_table->setColumnWidth(ApplianceModel::Name, 150);
     m_table->setColumnWidth(ApplianceModel::Category, 120);
@@ -645,7 +645,7 @@ void MainWindow::refreshPackages()
     }
     m_packageTable->resizeColumnsToContents();
     m_packageTable->horizontalHeader()->setStretchLastSection(true);
-    m_packageTable->sortByColumn(0, Qt::DescendingOrder);
+    m_packageTable->sortByColumn(0, Qt::AscendingOrder);
 }
 
 void MainWindow::openPackage(const QModelIndex &index)
