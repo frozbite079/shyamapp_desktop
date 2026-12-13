@@ -221,10 +221,8 @@ QWidget *MainWindow::buildSidebar()
 
     layout->addSpacing(16);
     section(tr("ACTIONS"));
-    auto addAction = [&](const QString &glyph, QAction *act, bool primary) {
+    auto addAction = [&](const QString &glyph, QAction *act) {
         auto *btn = new QPushButton;
-        if (primary)
-            btn->setObjectName("primarySide");
         btn->setEnabled(act->isEnabled());
         connect(btn, &QPushButton::clicked, act, &QAction::trigger);
         connect(act, &QAction::changed, btn, [btn, act]() { btn->setEnabled(act->isEnabled()); });
@@ -232,13 +230,12 @@ QWidget *MainWindow::buildSidebar()
         text.remove(QStringLiteral("…"));
         addNav(glyph, text, btn);
     };
-    addAction(QStringLiteral("＋"), m_addAct, true);
-    addAction(QStringLiteral("↻"), m_refreshAct, false);
-    addAction(QStringLiteral("⇩"), m_exportAct, false);
+    addAction(QStringLiteral("↻"), m_refreshAct);
+    addAction(QStringLiteral("⇩"), m_exportAct);
 
     layout->addStretch();
-    addAction(QStringLiteral("⚙"), m_settingsAct, false);
-    addAction(QStringLiteral("⎋"), m_signOutAct, false);
+    addAction(QStringLiteral("⚙"), m_settingsAct);
+    addAction(QStringLiteral("⎋"), m_signOutAct);
     auto *footer = new QLabel(tr("Auto-refresh every 60 s"));
     footer->setObjectName("sideFooter");
     m_collapsibleLabels << footer;
@@ -337,10 +334,6 @@ void MainWindow::buildActions()
     m_refreshAct = new QAction(tr("Refresh"), this);
     m_refreshAct->setShortcuts({QKeySequence::Refresh, QKeySequence(Qt::CTRL | Qt::Key_R)});
     connect(m_refreshAct, &QAction::triggered, this, &MainWindow::reload);
-
-    m_addAct = new QAction(tr("Add item…"), this);
-    m_addAct->setShortcut(QKeySequence::New);
-    connect(m_addAct, &QAction::triggered, this, &MainWindow::addItem);
 
     m_exportAct = new QAction(tr("Export CSV…"), this);
     m_exportAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_E));
@@ -550,8 +543,7 @@ void MainWindow::finishLoad()
         m_connection->setText(tr("Offline – showing last loaded data"));
     } else {
         setBanner({});
-        const int id = m_selectAfterLoad > 0 ? m_selectAfterLoad : selectedId();
-        m_selectAfterLoad = 0;
+        const int id = selectedId();
         m_model->setItems(m_loadedItems);
         m_batches = m_loadedBatches;
         refreshDashboard();
@@ -562,7 +554,6 @@ void MainWindow::finishLoad()
             for (int r = 0; r < m_proxy->rowCount(); ++r) {
                 if (m_proxy->index(r, ApplianceModel::Id).data(Qt::UserRole).toInt() == id) {
                     m_table->selectRow(r);
-                    m_table->scrollTo(m_proxy->index(r, ApplianceModel::Id));
                     break;
                 }
             }
@@ -710,41 +701,6 @@ void MainWindow::report(const QString &error, const QString &success)
     }
     statusBar()->showMessage(success, 5000);
     reload();
-}
-
-void MainWindow::addItem()
-{
-    AddItemDialog dialog(this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    const QJsonObject payload = dialog.payload();
-    const QString serial = dialog.serial();
-
-    auto create = [this, payload]() {
-        m_api.postJson("/appliances", payload, this, [this](const QJsonDocument &doc, const QString &error) {
-            if (error.isEmpty()) {
-                // New rows sort to the bottom; jump to the new one so it is visible.
-                m_selectAfterLoad = doc.object().value("id").toInt();
-                m_search->clear();
-                m_filter->setCurrentIndex(0);
-                showPage(1);
-            }
-            report(error, tr("Item added"));
-        });
-    };
-
-    // The server does not enforce unique serials, so warn before duplicating.
-    m_api.get("/appliances/serial-exists?serial=" + QString::fromLatin1(QUrl::toPercentEncoding(serial)), this,
-              [this, create, serial](const QJsonDocument &doc, const QString &error) {
-                  if (error.isEmpty() && doc.object().value("exists").toBool()) {
-                      const auto answer = QMessageBox::question(
-                          this, tr("Duplicate serial number"),
-                          tr("An item with serial number \"%1\" already exists. Save anyway?").arg(serial));
-                      if (answer != QMessageBox::Yes)
-                          return;
-                  }
-                  create();
-              });
 }
 
 void MainWindow::showDetails(const Appliance &item)

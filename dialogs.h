@@ -17,35 +17,6 @@ class QPlainTextEdit;
 class QPushButton;
 class QTableView;
 
-/// Creates a new inventory item (optionally flagged damaged, with a photo).
-class AddItemDialog : public QDialog
-{
-    Q_OBJECT
-public:
-    explicit AddItemDialog(QWidget *parent = nullptr);
-    QJsonObject payload() const;
-    QString serial() const;
-
-protected:
-    void accept() override;
-
-private:
-    void choosePhoto();
-
-    QLineEdit *m_name;
-    QComboBox *m_category;
-    QLineEdit *m_serial;
-    QLineEdit *m_model;
-    QLineEdit *m_type;
-    QLineEdit *m_color;
-    QLineEdit *m_capacity;
-    QCheckBox *m_damaged;
-    QPlainTextEdit *m_damageNote;
-    QLabel *m_photoLabel;
-    QPushButton *m_clearPhoto;
-    QByteArray m_photo;
-};
-
 /// Customer details for marking an item as sold.
 class SellDialog : public QDialog
 {

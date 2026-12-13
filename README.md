@@ -8,7 +8,6 @@ FastAPI server as the [mobile app](https://github.com/frozbite079/shyamapp).
 - **Inventory** – searchable, sortable table with All / In stock / Sold / Damaged filters.
   Double-click (or right-click) an item to view details and its photo, mark it as sold,
   report damage, change its photo or delete it.
-- **Add item** – including damaged flag + note and an optional photo.
 - **Packages** – bulk batches and the units inside each.
 - **Export CSV** of the currently filtered rows.
 - Collapsible side menu (☰ button or Ctrl+B); folds automatically on narrow windows.

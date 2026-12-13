@@ -1,13 +1,9 @@
 #include "dialogs.h"
 
 #include "logindialog.h"
-#include "util.h"
 
-#include <QCheckBox>
-#include <QComboBox>
 #include <QDateTimeEdit>
 #include <QDialogButtonBox>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -28,136 +24,7 @@ QJsonValue textOrNull(const QString &text)
     const QString t = text.trimmed();
     return t.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(t);
 }
-
-QString photoFilter()
-{
-    return QObject::tr("Images (*.jpg *.jpeg *.png *.bmp *.webp *.heic)");
-}
 } // namespace
-
-// ------------------------------------------------------------ AddItemDialog
-
-AddItemDialog::AddItemDialog(QWidget *parent)
-    : QDialog(parent)
-{
-    setWindowTitle(tr("Add inventory item"));
-    setMinimumWidth(460);
-
-    m_name = new QLineEdit;
-    m_category = new QComboBox;
-    m_category->setEditable(true);
-    m_category->addItems({"Television (TV)", "Refrigerator", "Air Conditioner (AC)", "Washing Machine",
-                          "Microwave Oven", "Water Purifier", "Cooler", "Geyser", "Audio / Speaker", "Other"});
-    m_serial = new QLineEdit;
-    m_model = new QLineEdit;
-    m_type = new QLineEdit;
-    m_color = new QLineEdit;
-    m_capacity = new QLineEdit;
-    m_capacity->setPlaceholderText(tr("e.g. 205"));
-
-    m_damaged = new QCheckBox(tr("This unit is damaged"));
-    m_damageNote = new QPlainTextEdit;
-    m_damageNote->setPlaceholderText(tr("Describe the damage"));
-    m_damageNote->setFixedHeight(64);
-    m_damageNote->setEnabled(false);
-    connect(m_damaged, &QCheckBox::toggled, m_damageNote, &QWidget::setEnabled);
-
-    auto *choose = new QPushButton(tr("Choose photo…"));
-    m_clearPhoto = new QPushButton(tr("Remove"));
-    m_clearPhoto->setEnabled(false);
-    m_photoLabel = new QLabel(tr("No photo"));
-    m_photoLabel->setMinimumHeight(60);
-    connect(choose, &QPushButton::clicked, this, &AddItemDialog::choosePhoto);
-    connect(m_clearPhoto, &QPushButton::clicked, this, [this]() {
-        m_photo.clear();
-        m_photoLabel->setPixmap({});
-        m_photoLabel->setText(tr("No photo"));
-        m_clearPhoto->setEnabled(false);
-    });
-    auto *photoRow = new QHBoxLayout;
-    photoRow->addWidget(choose);
-    photoRow->addWidget(m_clearPhoto);
-    photoRow->addStretch();
-
-    auto *form = new QFormLayout;
-    form->addRow(tr("Name *"), m_name);
-    form->addRow(tr("Category"), m_category);
-    form->addRow(tr("Serial number *"), m_serial);
-    form->addRow(tr("Model *"), m_model);
-    form->addRow(tr("Type"), m_type);
-    form->addRow(tr("Color"), m_color);
-    form->addRow(tr("Capacity (liters)"), m_capacity);
-    form->addRow(QString(), m_damaged);
-    form->addRow(tr("Damage note"), m_damageNote);
-    form->addRow(tr("Photo"), photoRow);
-    form->addRow(QString(), m_photoLabel);
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
-    connect(buttons, &QDialogButtonBox::accepted, this, &AddItemDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-
-    auto *layout = new QVBoxLayout(this);
-    layout->addLayout(form);
-    layout->addWidget(buttons);
-}
-
-void AddItemDialog::choosePhoto()
-{
-    const QString path = QFileDialog::getOpenFileName(this, tr("Choose a product photo"), QString(), photoFilter());
-    if (path.isEmpty())
-        return;
-    const QByteArray jpeg = Util::jpegFromFile(path);
-    if (jpeg.isEmpty()) {
-        QMessageBox::warning(this, tr("Photo"), tr("That file could not be read as an image."));
-        return;
-    }
-    m_photo = jpeg;
-    QPixmap pixmap;
-    pixmap.loadFromData(jpeg);
-    m_photoLabel->setPixmap(pixmap.scaledToHeight(120, Qt::SmoothTransformation));
-    m_clearPhoto->setEnabled(true);
-}
-
-void AddItemDialog::accept()
-{
-    QStringList missing;
-    if (m_name->text().trimmed().isEmpty())
-        missing << tr("name");
-    if (m_serial->text().trimmed().isEmpty())
-        missing << tr("serial number");
-    if (m_model->text().trimmed().isEmpty())
-        missing << tr("model");
-    if (m_damaged->isChecked() && m_damageNote->toPlainText().trimmed().isEmpty())
-        missing << tr("damage note");
-    if (!missing.isEmpty()) {
-        QMessageBox::warning(this, tr("Missing details"), tr("Please fill in: %1.").arg(missing.join(", ")));
-        return;
-    }
-    QDialog::accept();
-}
-
-QString AddItemDialog::serial() const
-{
-    return m_serial->text().trimmed();
-}
-
-QJsonObject AddItemDialog::payload() const
-{
-    QJsonObject o;
-    o["name"] = m_name->text().trimmed();
-    o["category"] = m_category->currentText().trimmed().isEmpty() ? QStringLiteral("Other")
-                                                                  : m_category->currentText().trimmed();
-    o["serial_number"] = serial();
-    o["model"] = m_model->text().trimmed();
-    o["type"] = textOrNull(m_type->text());
-    o["color"] = textOrNull(m_color->text());
-    o["capacity_liters"] = textOrNull(m_capacity->text());
-    o["is_damaged"] = m_damaged->isChecked();
-    o["damage_note"] = m_damaged->isChecked() ? textOrNull(m_damageNote->toPlainText()) : QJsonValue(QJsonValue::Null);
-    if (!m_photo.isEmpty())
-        o["image_base64"] = QString::fromLatin1(m_photo.toBase64());
-    return o;
-}
 
 // -------------------------------------------------------------- SellDialog
 

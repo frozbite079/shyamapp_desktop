@@ -61,7 +61,6 @@ private:
     const Appliance *applianceById(int id) const;
     void updateActions();
 
-    void addItem();
     void showDetails(const Appliance &item);
     void showDetailsForSelection();
     void sellSelected();
@@ -111,7 +110,6 @@ private:
     QVector<Batch> m_batches;
 
     QAction *m_refreshAct = nullptr;
-    QAction *m_addAct = nullptr;
     QAction *m_exportAct = nullptr;
     QAction *m_settingsAct = nullptr;
     QAction *m_signOutAct = nullptr;
@@ -121,7 +119,6 @@ private:
     QAction *m_photoAct = nullptr;
     QAction *m_deleteAct = nullptr;
 
-    int m_selectAfterLoad = 0;
     int m_pending = 0;
     bool m_loadFailed = false;
     QString m_loadError;
