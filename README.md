@@ -26,7 +26,7 @@ Or open `CMakeLists.txt` in Qt Creator.
 The server address defaults to `http://44.220.142.216:8000` and can be changed in **Settings** (saved
 between runs) or overridden with `--server http://host:8000`.
 
-`--screenshot file.png` saves a screenshot after the first load and exits (useful with
+`--page N` opens on a page (0 Dashboard, 1 Inventory, 2 Packages). `--screenshot file.png` saves a screenshot after the first load and exits (useful with
 `QT_QPA_PLATFORM=offscreen`).
 
 ## Security note

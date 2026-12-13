@@ -12,7 +12,8 @@ class QLabel;
 class QLineEdit;
 class QStandardItemModel;
 class QTableView;
-class QTabWidget;
+class QButtonGroup;
+class QStackedWidget;
 class QTimer;
 
 class MainWindow : public QMainWindow
@@ -23,9 +24,11 @@ public:
 
     /// Invoked once after the first load attempt finishes (success or failure).
     void onFirstLoadFinished(std::function<void()> fn) { m_firstLoadDone = std::move(fn); }
+    void showPage(int index);
     int itemCount() const { return m_model->rowCount(); }
 
 private:
+    QWidget *buildSidebar();
     QWidget *buildDashboard();
     QWidget *buildInventory();
     QWidget *buildPackages();
@@ -60,7 +63,8 @@ private:
     ApplianceModel *m_model;
     ApplianceFilterProxy *m_proxy;
     QTableView *m_table = nullptr;
-    QTabWidget *m_tabs = nullptr;
+    QStackedWidget *m_stack = nullptr;
+    QButtonGroup *m_navGroup = nullptr;
     QLineEdit *m_search = nullptr;
     QComboBox *m_filter = nullptr;
     QLabel *m_banner = nullptr;

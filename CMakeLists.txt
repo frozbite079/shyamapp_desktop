@@ -17,6 +17,7 @@ qt_add_executable(shyamapp-desktop
     apiclient.h apiclient.cpp
     models.h models.cpp
     util.h util.cpp
+    theme.h
 )
 
 target_link_libraries(shyamapp-desktop

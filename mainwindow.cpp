@@ -24,7 +24,9 @@
 #include <QStandardItemModel>
 #include <QStatusBar>
 #include <QTableView>
-#include <QTabWidget>
+#include <QStackedWidget>
+#include <QButtonGroup>
+#include <QFrame>
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
@@ -42,28 +44,50 @@ QString fmtDate(const QDateTime &dt)
 void setupTable(QTableView *table)
 {
     table->setAlternatingRowColors(true);
+    table->setShowGrid(false);
+    table->verticalHeader()->setDefaultSectionSize(36);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSortingEnabled(true);
     table->verticalHeader()->hide();
     table->horizontalHeader()->setStretchLastSection(true);
+    table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 }
 
-QLabel *makeCard(QWidget *parent, const QString &title, const QString &color, QLabel **valueOut)
+QFrame *makeCard(const QString &title, bool dark, QLabel **valueOut)
 {
-    auto *card = new QLabel(parent);
-    card->setFrameShape(QFrame::StyledPanel);
-    card->setMinimumHeight(86);
+    auto *card = new QFrame;
+    card->setObjectName(dark ? "cardDark" : "card");
+    card->setMinimumHeight(96);
     auto *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(18, 14, 18, 14);
     auto *value = new QLabel("–");
-    value->setStyleSheet(QStringLiteral("font-size: 30px; font-weight: 600; color: %1;").arg(color));
+    value->setObjectName("cardValue");
     auto *label = new QLabel(title);
-    label->setStyleSheet("color: gray;");
+    label->setObjectName("cardLabel");
     layout->addWidget(value);
     layout->addWidget(label);
     *valueOut = value;
     return card;
+}
+
+QWidget *wrapPage(const QString &title, const QString &subtitle, QWidget *content)
+{
+    auto *page = new QWidget;
+    page->setObjectName("content");
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(32, 28, 32, 16);
+    layout->setSpacing(14);
+    auto *t = new QLabel(title);
+    t->setObjectName("pageTitle");
+    auto *sub = new QLabel(subtitle);
+    sub->setObjectName("pageSub");
+    layout->addWidget(t);
+    layout->addWidget(sub);
+    layout->addSpacing(6);
+    layout->addWidget(content, 1);
+    return page;
 }
 } // namespace
 
@@ -81,34 +105,42 @@ MainWindow::MainWindow(const QString &serverUrl, QWidget *parent)
     buildActions();
 
     m_banner = new QLabel;
+    m_banner->setObjectName("banner");
     m_banner->setWordWrap(true);
-    m_banner->setStyleSheet("background:#fdecea; color:#b71c1c; padding:8px; border:1px solid #f5c6cb;");
     m_banner->hide();
 
-    m_tabs = new QTabWidget;
-    m_tabs->addTab(buildDashboard(), tr("Dashboard"));
-    m_tabs->addTab(buildInventory(), tr("Inventory"));
-    m_tabs->addTab(buildPackages(), tr("Packages"));
+    m_stack = new QStackedWidget;
+    m_stack->addWidget(wrapPage(tr("Dashboard"), tr("Overview of stock and recent sales"), buildDashboard()));
+    m_stack->addWidget(wrapPage(tr("Inventory"), tr("Search, filter and manage every item"), buildInventory()));
+    m_stack->addWidget(wrapPage(tr("Packages"), tr("Bulk batches and their units"), buildPackages()));
+
+    auto *content = new QWidget;
+    content->setObjectName("content");
+    auto *contentLayout = new QVBoxLayout(content);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
+    contentLayout->setSpacing(0);
+    auto *bannerHolder = new QWidget;
+    auto *bannerLayout = new QVBoxLayout(bannerHolder);
+    bannerLayout->setContentsMargins(32, 16, 32, 0);
+    bannerLayout->addWidget(m_banner);
+    contentLayout->addWidget(bannerHolder);
+    contentLayout->addWidget(m_stack, 1);
 
     auto *central = new QWidget;
-    auto *layout = new QVBoxLayout(central);
-    layout->addWidget(m_banner);
-    layout->addWidget(m_tabs, 1);
+    auto *rootLayout = new QHBoxLayout(central);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(buildSidebar());
+    rootLayout->addWidget(content, 1);
     setCentralWidget(central);
 
     m_connection = new QLabel;
     m_count = new QLabel;
+    statusBar()->setSizeGripEnabled(false);
+    m_connection->setContentsMargins(12, 0, 0, 0);
+    m_count->setContentsMargins(0, 0, 12, 0);
     statusBar()->addWidget(m_connection, 1);
     statusBar()->addPermanentWidget(m_count);
-
-    auto *bar = addToolBar(tr("Main"));
-    bar->setMovable(false);
-    bar->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    bar->addAction(m_refreshAct);
-    bar->addAction(m_addAct);
-    bar->addAction(m_exportAct);
-    bar->addSeparator();
-    bar->addAction(m_settingsAct);
 
     m_timer = new QTimer(this);
     m_timer->setInterval(kAutoRefreshMs);
@@ -117,6 +149,76 @@ MainWindow::MainWindow(const QString &serverUrl, QWidget *parent)
 
     updateActions();
     QTimer::singleShot(0, this, &MainWindow::reload);
+}
+
+QWidget *MainWindow::buildSidebar()
+{
+    auto *bar = new QFrame;
+    bar->setObjectName("sidebar");
+    bar->setFixedWidth(232);
+    auto *layout = new QVBoxLayout(bar);
+    layout->setContentsMargins(16, 24, 16, 16);
+    layout->setSpacing(4);
+
+    auto *brand = new QLabel("SHYAM");
+    brand->setObjectName("brand");
+    auto *sub = new QLabel(tr("INVENTORY ADMIN"));
+    sub->setObjectName("brandSub");
+    layout->addWidget(brand);
+    layout->addWidget(sub);
+    layout->addSpacing(26);
+
+    auto *menu = new QLabel(tr("MENU"));
+    menu->setObjectName("sideSection");
+    layout->addWidget(menu);
+    layout->addSpacing(4);
+
+    auto *group = new QButtonGroup(this);
+    m_navGroup = group;
+    group->setExclusive(true);
+    const QStringList names = {tr("Dashboard"), tr("Inventory"), tr("Packages")};
+    for (int i = 0; i < names.size(); ++i) {
+        auto *btn = new QPushButton(names.at(i));
+        btn->setCheckable(true);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setChecked(i == 0);
+        group->addButton(btn, i);
+        layout->addWidget(btn);
+    }
+    connect(group, &QButtonGroup::idClicked, m_stack, &QStackedWidget::setCurrentIndex);
+
+    layout->addSpacing(18);
+    auto *actions = new QLabel(tr("ACTIONS"));
+    actions->setObjectName("sideSection");
+    layout->addWidget(actions);
+    layout->addSpacing(4);
+
+    auto addAction = [&](QAction *act, bool primary) {
+        auto *btn = new QPushButton(act->text());
+        btn->setCursor(Qt::PointingHandCursor);
+        if (primary)
+            btn->setObjectName("primarySide");
+        btn->setEnabled(act->isEnabled());
+        connect(btn, &QPushButton::clicked, act, &QAction::trigger);
+        connect(act, &QAction::changed, btn, [btn, act]() { btn->setEnabled(act->isEnabled()); });
+        layout->addWidget(btn);
+    };
+    addAction(m_addAct, true);
+    addAction(m_refreshAct, false);
+    addAction(m_exportAct, false);
+
+    layout->addStretch();
+    addAction(m_settingsAct, false);
+    auto *footer = new QLabel(tr("Auto-refresh every 60 s"));
+    footer->setObjectName("sideFooter");
+    layout->addWidget(footer);
+    return bar;
+}
+
+void MainWindow::showPage(int index)
+{
+    if (QAbstractButton *btn = m_navGroup->button(index))
+        btn->click();
 }
 
 void MainWindow::buildActions()
@@ -157,23 +259,27 @@ QWidget *MainWindow::buildDashboard()
     auto *page = new QWidget;
 
     auto *cards = new QHBoxLayout;
-    cards->addWidget(makeCard(page, tr("In stock"), "#1565c0", &m_cardStock));
-    cards->addWidget(makeCard(page, tr("Sold"), "#2e7d32", &m_cardSold));
-    cards->addWidget(makeCard(page, tr("Damaged in stock"), "#d32f2f", &m_cardDamaged));
-    cards->addWidget(makeCard(page, tr("Packages"), "#6a1b9a", &m_cardPackages));
-    cards->addWidget(makeCard(page, tr("Total items"), "#37474f", &m_cardTotal));
+    cards->addWidget(makeCard(tr("In stock"), true, &m_cardStock));
+    cards->addWidget(makeCard(tr("Sold"), false, &m_cardSold));
+    cards->addWidget(makeCard(tr("Damaged in stock"), false, &m_cardDamaged));
+    cards->addWidget(makeCard(tr("Packages"), false, &m_cardPackages));
+    cards->addWidget(makeCard(tr("Total items"), false, &m_cardTotal));
 
     m_categoryModel = new QStandardItemModel(this);
     m_categoryModel->setHorizontalHeaderLabels({tr("Category"), tr("In stock"), tr("Sold"), tr("Damaged")});
     m_categoryTable = new QTableView;
     m_categoryTable->setModel(m_categoryModel);
     setupTable(m_categoryTable);
+    m_categoryTable->horizontalHeader()->setMinimumSectionSize(50);
+    m_categoryTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     m_salesModel = new QStandardItemModel(this);
     m_salesModel->setHorizontalHeaderLabels({tr("Sold on"), tr("Item"), tr("Model"), tr("Customer")});
     m_salesTable = new QTableView;
     m_salesTable->setModel(m_salesModel);
     setupTable(m_salesTable);
+    m_salesTable->horizontalHeader()->setMinimumSectionSize(50);
+    m_salesTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_salesTable->setSortingEnabled(false);
 
     auto *catBox = new QGroupBox(tr("Stock by category"));
@@ -184,10 +290,11 @@ QWidget *MainWindow::buildDashboard()
     salesLayout->addWidget(m_salesTable);
 
     auto *tables = new QHBoxLayout;
-    tables->addWidget(catBox, 2);
-    tables->addWidget(salesBox, 3);
+    tables->addWidget(catBox, 1);
+    tables->addWidget(salesBox, 1);
 
     auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->addLayout(cards);
     layout->addLayout(tables, 1);
     return page;
@@ -217,13 +324,13 @@ QWidget *MainWindow::buildInventory()
     setupTable(m_table);
     m_table->sortByColumn(ApplianceModel::Id, Qt::DescendingOrder);
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_table->setColumnWidth(ApplianceModel::Name, 190);
-    m_table->setColumnWidth(ApplianceModel::Category, 140);
-    m_table->setColumnWidth(ApplianceModel::Model, 130);
-    m_table->setColumnWidth(ApplianceModel::Serial, 150);
-    m_table->setColumnWidth(ApplianceModel::Customer, 170);
-    m_table->setColumnWidth(ApplianceModel::Added, 140);
-    m_table->setColumnWidth(ApplianceModel::SoldOn, 140);
+    m_table->setColumnWidth(ApplianceModel::Name, 150);
+    m_table->setColumnWidth(ApplianceModel::Category, 120);
+    m_table->setColumnWidth(ApplianceModel::Model, 100);
+    m_table->setColumnWidth(ApplianceModel::Serial, 130);
+    m_table->setColumnWidth(ApplianceModel::Customer, 150);
+    m_table->setColumnWidth(ApplianceModel::Added, 130);
+    m_table->setColumnWidth(ApplianceModel::SoldOn, 130);
 
     connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() { updateActions(); });
     connect(m_table, &QTableView::doubleClicked, this, [this]() { showDetailsForSelection(); });
@@ -249,6 +356,7 @@ QWidget *MainWindow::buildInventory()
     top->addWidget(m_filter);
 
     auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->addLayout(top);
     layout->addWidget(m_table, 1);
     return page;
@@ -266,8 +374,9 @@ QWidget *MainWindow::buildPackages()
     connect(m_packageTable, &QTableView::doubleClicked, this, &MainWindow::openPackage);
 
     auto *hint = new QLabel(tr("Double-click a package to see its units."));
-    hint->setStyleSheet("color: gray;");
+    hint->setObjectName("pageSub");
     auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_packageTable, 1);
     layout->addWidget(hint);
     return page;
@@ -388,8 +497,8 @@ void MainWindow::refreshDashboard()
         m_categoryModel->appendRow({new QStandardItem(it.key()), numItem(it->stock), numItem(it->sold),
                                     numItem(it->damaged)});
     }
-    m_categoryTable->resizeColumnsToContents();
-    m_categoryTable->horizontalHeader()->setStretchLastSection(true);
+    m_categoryTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_categoryTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
 
     QVector<Appliance> sales;
     for (const Appliance &a : items) {
@@ -403,8 +512,8 @@ void MainWindow::refreshDashboard()
         m_salesModel->appendRow({new QStandardItem(fmtDate(a.soldAt)), new QStandardItem(a.name),
                                  new QStandardItem(a.model), new QStandardItem(a.customerName)});
     }
-    m_salesTable->resizeColumnsToContents();
-    m_salesTable->horizontalHeader()->setStretchLastSection(true);
+    m_salesTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_salesTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
 }
 
 void MainWindow::refreshPackages()

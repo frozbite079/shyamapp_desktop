@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "theme.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -12,11 +13,15 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Pynatic");
     QApplication::setApplicationName("Shyam Admin");
+    QApplication::setStyle("Fusion");
+    app.setStyleSheet(appStyleSheet());
 
     QCommandLineParser parser;
     parser.addHelpOption();
     QCommandLineOption serverOpt("server", "Server address (overrides the saved one).", "url");
     QCommandLineOption shotOpt("screenshot", "Save a screenshot after the first load and exit.", "file");
+    QCommandLineOption pageOpt("page", "Open on page 0=Dashboard, 1=Inventory, 2=Packages.", "n", "0");
+    parser.addOption(pageOpt);
     parser.addOption(serverOpt);
     parser.addOption(shotOpt);
     parser.process(app);
@@ -26,6 +31,7 @@ int main(int argc, char *argv[])
 
     MainWindow window(server);
     window.show();
+    window.showPage(parser.value(pageOpt).toInt());
 
     if (parser.isSet(shotOpt)) {
         const QString file = parser.value(shotOpt);
