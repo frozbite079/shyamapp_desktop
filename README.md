@@ -30,7 +30,7 @@ cmake --build build
 Or open `CMakeLists.txt` in Qt Creator.
 
 ## Run
-The server address defaults to `http://44.220.142.216:8000` and can be changed in **Settings** (saved
+The server address defaults to the local backend `http://127.0.0.1:8000` in **Debug** builds (development) and to `http://44.220.142.216:8000` in **Release** builds. It can be changed in **Settings** (saved
 between runs) or overridden with `--server http://host:8000`.
 
 `--collapsed` starts with the side menu folded. `--page N` opens on a page (0 Dashboard, 1 Inventory, 2 Packages). `--screenshot file.png` saves a screenshot after the first load and exits (useful with

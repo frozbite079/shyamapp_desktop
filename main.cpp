@@ -7,7 +7,12 @@
 #include <QSettings>
 #include <QTimer>
 
+// Debug builds (development) talk to the local backend; release builds to the hosted server.
+#ifdef QT_NO_DEBUG
 static const char *kDefaultServer = "http://44.220.142.216:8000";
+#else
+static const char *kDefaultServer = "http://127.0.0.1:8000";
+#endif
 
 int main(int argc, char *argv[])
 {
