@@ -25,6 +25,8 @@
 #include <QStatusBar>
 #include <QTableView>
 #include <QStackedWidget>
+#include <QStyle>
+#include <QVariantAnimation>
 #include <QButtonGroup>
 #include <QFrame>
 #include <QTimer>
@@ -35,6 +37,9 @@
 
 namespace {
 constexpr int kAutoRefreshMs = 60 * 1000;
+constexpr int kSidebarOpen = 232;
+constexpr int kSidebarClosed = 64;
+constexpr int kNarrowWidth = 960;
 
 QString fmtDate(const QDateTime &dt)
 {
@@ -153,66 +158,152 @@ MainWindow::MainWindow(const QString &serverUrl, QWidget *parent)
 
 QWidget *MainWindow::buildSidebar()
 {
-    auto *bar = new QFrame;
-    bar->setObjectName("sidebar");
-    bar->setFixedWidth(232);
-    auto *layout = new QVBoxLayout(bar);
-    layout->setContentsMargins(16, 24, 16, 16);
+    m_sidebar = new QFrame;
+    m_sidebar->setObjectName("sidebar");
+    m_sidebar->setFixedWidth(kSidebarOpen);
+    auto *layout = new QVBoxLayout(m_sidebar);
+    layout->setContentsMargins(12, 20, 12, 14);
     layout->setSpacing(4);
 
-    auto *brand = new QLabel("SHYAM");
-    brand->setObjectName("brand");
+    m_toggleBtn = new QPushButton(QStringLiteral("☰"));
+    m_toggleBtn->setObjectName("sideToggle");
+    m_toggleBtn->setCursor(Qt::PointingHandCursor);
+    m_toggleBtn->setToolTip(tr("Collapse / expand menu (Ctrl+B)"));
+    m_toggleBtn->setFixedSize(38, 38);
+    connect(m_toggleBtn, &QPushButton::clicked, this, [this]() { setSidebarCollapsed(!m_collapsed, true); });
+    auto *toggleShortcut = new QAction(this);
+    toggleShortcut->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_B));
+    connect(toggleShortcut, &QAction::triggered, m_toggleBtn, &QPushButton::click);
+    addAction(toggleShortcut);
+
+    m_brand = new QLabel("SHYAM");
+    m_brand->setObjectName("brand");
+    auto *head = new QHBoxLayout;
+    head->setContentsMargins(0, 0, 0, 0);
+    head->addWidget(m_toggleBtn);
+    head->addWidget(m_brand, 1);
+    layout->addLayout(head);
+
     auto *sub = new QLabel(tr("INVENTORY ADMIN"));
     sub->setObjectName("brandSub");
-    layout->addWidget(brand);
+    m_collapsibleLabels << sub;
     layout->addWidget(sub);
-    layout->addSpacing(26);
+    layout->addSpacing(22);
 
-    auto *menu = new QLabel(tr("MENU"));
-    menu->setObjectName("sideSection");
-    layout->addWidget(menu);
-    layout->addSpacing(4);
+    auto section = [&](const QString &text) {
+        auto *l = new QLabel(text);
+        l->setObjectName("sideSection");
+        m_collapsibleLabels << l;
+        layout->addWidget(l);
+        layout->addSpacing(2);
+    };
 
-    auto *group = new QButtonGroup(this);
-    m_navGroup = group;
-    group->setExclusive(true);
-    const QStringList names = {tr("Dashboard"), tr("Inventory"), tr("Packages")};
-    for (int i = 0; i < names.size(); ++i) {
-        auto *btn = new QPushButton(names.at(i));
-        btn->setCheckable(true);
+    auto addNav = [&](const QString &glyph, const QString &text, QPushButton *btn) {
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setChecked(i == 0);
-        group->addButton(btn, i);
+        btn->setToolTip(text);
+        m_sideButtons.append({btn, glyph, text});
         layout->addWidget(btn);
+    };
+
+    section(tr("MENU"));
+    m_navGroup = new QButtonGroup(this);
+    m_navGroup->setExclusive(true);
+    const QList<QPair<QString, QString>> pages = {
+        {QStringLiteral("▦"), tr("Dashboard")}, {QStringLiteral("▤"), tr("Inventory")}, {QStringLiteral("❐"), tr("Packages")}};
+    for (int i = 0; i < pages.size(); ++i) {
+        auto *btn = new QPushButton;
+        btn->setCheckable(true);
+        btn->setChecked(i == 0);
+        m_navGroup->addButton(btn, i);
+        addNav(pages.at(i).first, pages.at(i).second, btn);
     }
-    connect(group, &QButtonGroup::idClicked, m_stack, &QStackedWidget::setCurrentIndex);
+    connect(m_navGroup, &QButtonGroup::idClicked, m_stack, &QStackedWidget::setCurrentIndex);
 
-    layout->addSpacing(18);
-    auto *actions = new QLabel(tr("ACTIONS"));
-    actions->setObjectName("sideSection");
-    layout->addWidget(actions);
-    layout->addSpacing(4);
-
-    auto addAction = [&](QAction *act, bool primary) {
-        auto *btn = new QPushButton(act->text());
-        btn->setCursor(Qt::PointingHandCursor);
+    layout->addSpacing(16);
+    section(tr("ACTIONS"));
+    auto addAction = [&](const QString &glyph, QAction *act, bool primary) {
+        auto *btn = new QPushButton;
         if (primary)
             btn->setObjectName("primarySide");
         btn->setEnabled(act->isEnabled());
         connect(btn, &QPushButton::clicked, act, &QAction::trigger);
         connect(act, &QAction::changed, btn, [btn, act]() { btn->setEnabled(act->isEnabled()); });
-        layout->addWidget(btn);
+        QString text = act->text();
+        text.remove(QStringLiteral("…"));
+        addNav(glyph, text, btn);
     };
-    addAction(m_addAct, true);
-    addAction(m_refreshAct, false);
-    addAction(m_exportAct, false);
+    addAction(QStringLiteral("＋"), m_addAct, true);
+    addAction(QStringLiteral("↻"), m_refreshAct, false);
+    addAction(QStringLiteral("⇩"), m_exportAct, false);
 
     layout->addStretch();
-    addAction(m_settingsAct, false);
+    addAction(QStringLiteral("⚙"), m_settingsAct, false);
     auto *footer = new QLabel(tr("Auto-refresh every 60 s"));
     footer->setObjectName("sideFooter");
+    m_collapsibleLabels << footer;
     layout->addWidget(footer);
-    return bar;
+
+    m_sidebarAnim = new QVariantAnimation(this);
+    m_sidebarAnim->setDuration(180);
+    m_sidebarAnim->setEasingCurve(QEasingCurve::InOutCubic);
+    connect(m_sidebarAnim, &QVariantAnimation::valueChanged, this,
+            [this](const QVariant &v) { m_sidebar->setFixedWidth(v.toInt()); });
+
+    applySidebarState();
+    return m_sidebar;
+}
+
+void MainWindow::applySidebarState()
+{
+    for (const SideButton &b : std::as_const(m_sideButtons))
+        b.button->setText(m_collapsed ? b.glyph : QStringLiteral("%1   %2").arg(b.glyph, b.text));
+    for (QLabel *l : std::as_const(m_collapsibleLabels))
+        l->setVisible(!m_collapsed);
+    m_brand->setVisible(!m_collapsed);
+    m_sidebar->setProperty("collapsed", m_collapsed);
+    // Re-evaluate the [collapsed] style rules.
+    for (QWidget *w : m_sidebar->findChildren<QWidget *>()) {
+        w->style()->unpolish(w);
+        w->style()->polish(w);
+    }
+    m_sidebar->style()->unpolish(m_sidebar);
+    m_sidebar->style()->polish(m_sidebar);
+}
+
+void MainWindow::setSidebarCollapsed(bool collapsed, bool manual)
+{
+    if (manual)
+        m_autoCollapsed = false;
+    if (collapsed == m_collapsed)
+        return;
+    m_collapsed = collapsed;
+    const int target = collapsed ? kSidebarClosed : kSidebarOpen;
+    if (!collapsed)
+        applySidebarState(); // show labels before widening so text isn't clipped late
+    m_sidebarAnim->stop();
+    m_sidebarAnim->setStartValue(m_sidebar->width());
+    m_sidebarAnim->setEndValue(target);
+    if (collapsed) {
+        disconnect(m_sidebarAnim, &QVariantAnimation::finished, nullptr, nullptr);
+        connect(m_sidebarAnim, &QVariantAnimation::finished, this, &MainWindow::applySidebarState,
+                Qt::SingleShotConnection);
+    }
+    m_sidebarAnim->start();
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    if (!m_sidebar)
+        return;
+    // Responsive: fold the menu on narrow windows, restore it when there is room again.
+    if (width() < kNarrowWidth && !m_collapsed) {
+        m_autoCollapsed = true;
+        setSidebarCollapsed(true, false);
+    } else if (width() >= kNarrowWidth && m_collapsed && m_autoCollapsed) {
+        setSidebarCollapsed(false, false);
+        m_autoCollapsed = false;
+    }
 }
 
 void MainWindow::showPage(int index)

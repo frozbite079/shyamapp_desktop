@@ -24,6 +24,9 @@ QToolTip { background: #111111; color: #ffffff; border: none; padding: 4px 8px; 
 #sidebar QPushButton:checked { background: #ffffff; color: #000000; font-weight: 700; }
 #sidebar QPushButton#primarySide { background: #ffffff; color: #000000; font-weight: 700; text-align: center; }
 #sidebar QPushButton#primarySide:hover { background: #e6e6e6; }
+#sidebar QPushButton#sideToggle { text-align: center; padding: 0; font-size: 18px; color: #ffffff; }
+#sidebar QPushButton#sideToggle:hover { background: #1c1c1c; }
+#sidebar[collapsed="true"] QPushButton { text-align: center; padding: 10px 0; font-size: 16px; }
 #sideFooter { color: #6a6a6a; font-size: 11px; }
 
 #pageTitle { font-size: 26px; font-weight: 700; color: #000000; }

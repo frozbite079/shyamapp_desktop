@@ -13,6 +13,9 @@ class QLineEdit;
 class QStandardItemModel;
 class QTableView;
 class QButtonGroup;
+class QFrame;
+class QPushButton;
+class QVariantAnimation;
 class QStackedWidget;
 class QTimer;
 
@@ -25,9 +28,16 @@ public:
     /// Invoked once after the first load attempt finishes (success or failure).
     void onFirstLoadFinished(std::function<void()> fn) { m_firstLoadDone = std::move(fn); }
     void showPage(int index);
+    void setSidebarCollapsed(bool collapsed, bool manual = true);
+    bool sidebarCollapsed() const { return m_collapsed; }
     int itemCount() const { return m_model->rowCount(); }
 
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+
 private:
+    struct SideButton { QPushButton *button; QString glyph; QString text; };
+    void applySidebarState();
     QWidget *buildSidebar();
     QWidget *buildDashboard();
     QWidget *buildInventory();
@@ -65,6 +75,14 @@ private:
     QTableView *m_table = nullptr;
     QStackedWidget *m_stack = nullptr;
     QButtonGroup *m_navGroup = nullptr;
+    QFrame *m_sidebar = nullptr;
+    QPushButton *m_toggleBtn = nullptr;
+    QLabel *m_brand = nullptr;
+    QVariantAnimation *m_sidebarAnim = nullptr;
+    QVector<SideButton> m_sideButtons;
+    QVector<QLabel *> m_collapsibleLabels;
+    bool m_collapsed = false;
+    bool m_autoCollapsed = false;
     QLineEdit *m_search = nullptr;
     QComboBox *m_filter = nullptr;
     QLabel *m_banner = nullptr;

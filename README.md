@@ -11,6 +11,7 @@ FastAPI server as the [mobile app](https://github.com/frozbite079/shyamapp).
 - **Add item** – including damaged flag + note and an optional photo.
 - **Packages** – bulk batches and the units inside each.
 - **Export CSV** of the currently filtered rows.
+- Collapsible side menu (☰ button or Ctrl+B); folds automatically on narrow windows.
 - Auto-refresh every 60 s; shows the last loaded data with a banner if the server is unreachable.
 
 ## Build
@@ -26,7 +27,7 @@ Or open `CMakeLists.txt` in Qt Creator.
 The server address defaults to `http://44.220.142.216:8000` and can be changed in **Settings** (saved
 between runs) or overridden with `--server http://host:8000`.
 
-`--page N` opens on a page (0 Dashboard, 1 Inventory, 2 Packages). `--screenshot file.png` saves a screenshot after the first load and exits (useful with
+`--collapsed` starts with the side menu folded. `--page N` opens on a page (0 Dashboard, 1 Inventory, 2 Packages). `--screenshot file.png` saves a screenshot after the first load and exits (useful with
 `QT_QPA_PLATFORM=offscreen`).
 
 ## Security note

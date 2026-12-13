@@ -22,6 +22,8 @@ int main(int argc, char *argv[])
     QCommandLineOption shotOpt("screenshot", "Save a screenshot after the first load and exit.", "file");
     QCommandLineOption pageOpt("page", "Open on page 0=Dashboard, 1=Inventory, 2=Packages.", "n", "0");
     parser.addOption(pageOpt);
+    QCommandLineOption collapsedOpt("collapsed", "Start with the side menu collapsed.");
+    parser.addOption(collapsedOpt);
     parser.addOption(serverOpt);
     parser.addOption(shotOpt);
     parser.process(app);
@@ -31,6 +33,8 @@ int main(int argc, char *argv[])
 
     MainWindow window(server);
     window.show();
+    if (parser.isSet(collapsedOpt))
+        window.setSidebarCollapsed(true);
     window.showPage(parser.value(pageOpt).toInt());
 
     if (parser.isSet(shotOpt)) {
