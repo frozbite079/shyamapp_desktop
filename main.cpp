@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "logindialog.h"
 #include "theme.h"
 
 #include <QApplication>
@@ -31,7 +32,26 @@ int main(int argc, char *argv[])
     QString server = parser.isSet(serverOpt) ? parser.value(serverOpt)
                                               : QSettings().value("serverUrl", kDefaultServer).toString();
 
+    // Screenshot mode is for automated checks and skips the sign-in screen.
+    const bool skipLogin = parser.isSet(shotOpt);
+    if (!skipLogin) {
+        LoginDialog login;
+        if (login.exec() != QDialog::Accepted)
+            return 0;
+    }
+
     MainWindow window(server);
+    QObject::connect(&window, &MainWindow::signOutRequested, [&window]() {
+        window.hide();
+        window.lock();
+        LoginDialog login;
+        if (login.exec() != QDialog::Accepted) {
+            QApplication::quit();
+            return;
+        }
+        window.show();
+        window.unlock();
+    });
     window.show();
     if (parser.isSet(collapsedOpt))
         window.setSidebarCollapsed(true);

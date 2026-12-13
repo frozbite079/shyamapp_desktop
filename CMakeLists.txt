@@ -18,6 +18,8 @@ qt_add_executable(shyamapp-desktop
     models.h models.cpp
     util.h util.cpp
     theme.h
+    auth.h auth.cpp
+    logindialog.h logindialog.cpp
 )
 
 target_link_libraries(shyamapp-desktop

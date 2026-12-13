@@ -14,6 +14,12 @@ FastAPI server as the [mobile app](https://github.com/frozbite079/shyamapp).
 - Collapsible side menu (☰ button or Ctrl+B); folds automatically on narrow windows.
 - Auto-refresh every 60 s; shows the last loaded data with a banner if the server is unreachable.
 
+## Sign-in
+The app asks for a login on start. Default: **admin / admin123**. Change it under
+**Settings → Change password** (stored locally as a salted PBKDF2 hash). **Sign out** is at the
+bottom of the side menu. This only protects the desktop app on this machine; it does not secure the
+server API (see below). `--screenshot` skips the sign-in for automated checks.
+
 ## Build
 Requires Qt 6.5+ (Widgets, Network), CMake 3.19+.
 

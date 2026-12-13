@@ -28,12 +28,18 @@ public:
     /// Invoked once after the first load attempt finishes (success or failure).
     void onFirstLoadFinished(std::function<void()> fn) { m_firstLoadDone = std::move(fn); }
     void showPage(int index);
+    /// Drops loaded data and stops refreshing; call reload() after signing in again.
+    void lock();
+    void unlock();
     void setSidebarCollapsed(bool collapsed, bool manual = true);
     bool sidebarCollapsed() const { return m_collapsed; }
     int itemCount() const { return m_model->rowCount(); }
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+
+signals:
+    void signOutRequested();
 
 private:
     struct SideButton { QPushButton *button; QString glyph; QString text; };
@@ -108,6 +114,7 @@ private:
     QAction *m_addAct = nullptr;
     QAction *m_exportAct = nullptr;
     QAction *m_settingsAct = nullptr;
+    QAction *m_signOutAct = nullptr;
     QAction *m_detailsAct = nullptr;
     QAction *m_sellAct = nullptr;
     QAction *m_damageAct = nullptr;

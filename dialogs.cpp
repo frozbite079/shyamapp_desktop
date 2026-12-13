@@ -1,5 +1,6 @@
 #include "dialogs.h"
 
+#include "logindialog.h"
 #include "util.h"
 
 #include <QCheckBox>
@@ -238,6 +239,9 @@ SettingsDialog::SettingsDialog(ApiClient &api, QWidget *parent)
     form->addRow(tr("Server address"), m_url);
     form->addRow(QString(), new QLabel(tr("The Shyam Inventory API that the mobile app uses.")));
 
+    auto *changePw = new QPushButton(tr("Change password…"));
+    connect(changePw, &QPushButton::clicked, this, [this]() { ChangePasswordDialog(this).exec(); });
+
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -245,6 +249,8 @@ SettingsDialog::SettingsDialog(ApiClient &api, QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addLayout(row);
+    layout->addSpacing(8);
+    layout->addWidget(changePw, 0, Qt::AlignLeft);
     layout->addWidget(buttons);
 }
 

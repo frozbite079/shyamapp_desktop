@@ -238,6 +238,7 @@ QWidget *MainWindow::buildSidebar()
 
     layout->addStretch();
     addAction(QStringLiteral("⚙"), m_settingsAct, false);
+    addAction(QStringLiteral("⎋"), m_signOutAct, false);
     auto *footer = new QLabel(tr("Auto-refresh every 60 s"));
     footer->setObjectName("sideFooter");
     m_collapsibleLabels << footer;
@@ -306,6 +307,25 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     }
 }
 
+void MainWindow::lock()
+{
+    m_timer->stop();
+    m_model->setItems({});
+    m_batches.clear();
+    refreshDashboard();
+    refreshPackages();
+    setBanner({});
+    m_connection->setText({});
+    updateActions();
+}
+
+void MainWindow::unlock()
+{
+    showPage(0);
+    m_timer->start();
+    reload();
+}
+
 void MainWindow::showPage(int index)
 {
     if (QAbstractButton *btn = m_navGroup->button(index))
@@ -329,6 +349,9 @@ void MainWindow::buildActions()
     m_settingsAct = new QAction(tr("Settings…"), this);
     m_settingsAct->setShortcut(QKeySequence::Preferences);
     connect(m_settingsAct, &QAction::triggered, this, &MainWindow::openSettings);
+
+    m_signOutAct = new QAction(tr("Sign out"), this);
+    connect(m_signOutAct, &QAction::triggered, this, &MainWindow::signOutRequested);
 
     m_detailsAct = new QAction(tr("Details…"), this);
     connect(m_detailsAct, &QAction::triggered, this, &MainWindow::showDetailsForSelection);
