@@ -3,6 +3,7 @@
 #include "theme.h"
 
 #include <QApplication>
+#include <QIcon>
 #include <QCommandLineParser>
 #include <QSettings>
 #include <QTimer>
@@ -19,6 +20,8 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Pynatic");
     QApplication::setApplicationName("Shyam Admin");
+    QApplication::setApplicationDisplayName("Shyam Agencies Dabhoi");
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/app_icon.png")));
     QApplication::setStyle("Fusion");
     app.setStyleSheet(appStyleSheet());
 

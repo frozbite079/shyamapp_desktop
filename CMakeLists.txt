@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 qt_standard_project_setup()
+set(CMAKE_AUTORCC ON)
 
 qt_add_executable(shyamapp-desktop
     WIN32 MACOSX_BUNDLE
@@ -20,7 +21,18 @@ qt_add_executable(shyamapp-desktop
     theme.h
     auth.h auth.cpp
     logindialog.h logindialog.cpp
+    resources.qrc
 )
+
+if(APPLE)
+    set(APP_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/app.icns)
+    set_source_files_properties(${APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(shyamapp-desktop PRIVATE ${APP_ICON})
+    set_target_properties(shyamapp-desktop PROPERTIES
+        MACOSX_BUNDLE_ICON_FILE app.icns
+        MACOSX_BUNDLE_BUNDLE_NAME "Shyam Agencies"
+    )
+endif()
 
 target_link_libraries(shyamapp-desktop
     PRIVATE

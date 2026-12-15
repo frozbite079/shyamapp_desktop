@@ -15,6 +15,7 @@
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QLabel>
+#include <QPixmap>
 #include <QLineEdit>
 #include <QMap>
 #include <QMenu>
@@ -99,7 +100,7 @@ QWidget *wrapPage(const QString &title, const QString &subtitle, QWidget *conten
 MainWindow::MainWindow(const QString &serverUrl, QWidget *parent)
     : QMainWindow(parent)
 {
-    setWindowTitle(tr("Shyam Inventory – Admin"));
+    setWindowTitle(tr("Shyam Agencies Dabhoi – Inventory Admin"));
     resize(1180, 720);
     m_api.setBaseUrl(serverUrl);
 
@@ -184,10 +185,21 @@ QWidget *MainWindow::buildSidebar()
     head->addWidget(m_brand, 1);
     layout->addLayout(head);
 
-    auto *sub = new QLabel(tr("INVENTORY ADMIN"));
+    auto *tile = new QLabel;
+    tile->setObjectName("logoTile");
+    tile->setFixedSize(44, 44);
+    tile->setAlignment(Qt::AlignCenter);
+    tile->setPixmap(QPixmap(QStringLiteral(":/logo_mark.png"))
+                        .scaled(26, 36, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    auto *sub = new QLabel(tr("AGENCIES DABHOI\nINVENTORY ADMIN"));
     sub->setObjectName("brandSub");
-    m_collapsibleLabels << sub;
-    layout->addWidget(sub);
+    m_collapsibleLabels << tile << sub;
+    auto *logoRow = new QHBoxLayout;
+    logoRow->setContentsMargins(0, 6, 0, 0);
+    logoRow->setSpacing(10);
+    logoRow->addWidget(tile);
+    logoRow->addWidget(sub, 1);
+    layout->addLayout(logoRow);
     layout->addSpacing(22);
 
     auto section = [&](const QString &text) {

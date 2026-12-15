@@ -1,4 +1,4 @@
-# Shyam Inventory – Desktop Admin Panel
+# Shyam Agencies Dabhoi – Desktop Admin Panel
 
 A Qt 6 (Widgets, C++17) desktop admin panel for the Shyam Inventory system. It talks to the same
 FastAPI server as the [mobile app](https://github.com/frozbite079/shyamapp).

@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="logo_mark.png">resources/logo_mark.png</file>
+        <file alias="logo_full.jpeg">resources/logo_full.jpeg</file>
+        <file alias="app_icon.png">resources/app_icon.png</file>
+    </qresource>
+</RCC>

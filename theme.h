@@ -13,6 +13,7 @@ QToolTip { background: #111111; color: #ffffff; border: none; padding: 4px 8px; 
 #sidebar { background: #0a0a0a; }
 #sidebar QLabel { background: transparent; }
 #brand { color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: 3px; }
+#sidebar QLabel#logoTile { background: #ffffff; border-radius: 10px; }
 #brandSub { color: #7a7a7a; font-size: 11px; letter-spacing: 1px; }
 #sideSection { color: #5f5f5f; font-size: 10px; font-weight: 600; letter-spacing: 2px; }
 #sidebar QPushButton {

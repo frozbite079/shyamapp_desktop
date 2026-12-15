@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QPixmap>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -17,9 +18,11 @@ LoginDialog::LoginDialog(QWidget *parent)
     setWindowTitle(tr("Sign in"));
     setFixedWidth(380);
 
-    auto *brand = new QLabel("SHYAM");
-    brand->setStyleSheet("font-size: 28px; font-weight: 700; letter-spacing: 4px; color: #000;");
-    auto *sub = new QLabel(tr("Inventory admin – sign in to continue"));
+    auto *brand = new QLabel;
+    brand->setAlignment(Qt::AlignCenter);
+    brand->setPixmap(QPixmap(QStringLiteral(":/logo_full.jpeg")).scaledToWidth(240, Qt::SmoothTransformation));
+    auto *sub = new QLabel(tr("Shyam Agencies Dabhoi – sign in to continue"));
+    sub->setAlignment(Qt::AlignCenter);
     sub->setObjectName("pageSub");
 
     m_user = new QLineEdit(QString::fromLatin1(Auth::kUsername));
