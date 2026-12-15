@@ -659,6 +659,11 @@ void MainWindow::openPackage(const QModelIndex &index)
     for (const Batch &b : m_batches) {
         if (b.id == id) {
             PackageDialog dialog(m_api, b, this);
+            connect(&dialog, &PackageDialog::unitActivated, this, [this, &dialog](const Appliance &item) {
+                // An action reloads the list, so the package view would be stale; close it.
+                if (showDetails(item))
+                    dialog.accept();
+            });
             dialog.exec();
             return;
         }
@@ -715,15 +720,18 @@ void MainWindow::report(const QString &error, const QString &success)
     reload();
 }
 
-void MainWindow::showDetails(const Appliance &item)
+bool MainWindow::showDetails(const Appliance &item)
 {
     const int id = item.id;
     DetailDialog dialog(m_api, item, this);
     dialog.exec();
     if (dialog.requestedAction() == DetailDialog::None)
-        return;
-    if (const Appliance *a = applianceById(id))
+        return false;
+    if (const Appliance *a = applianceById(id)) {
         runAction(*a, dialog.requestedAction());
+        return true;
+    }
+    return false;
 }
 
 void MainWindow::showDetailsForSelection()

@@ -296,6 +296,11 @@ PackageDialog::PackageDialog(ApiClient &api, const Batch &batch, QWidget *parent
     table->hideColumn(ApplianceModel::Customer);
     table->hideColumn(ApplianceModel::SoldOn);
     table->hideColumn(ApplianceModel::Package);
+    connect(table, &QTableView::doubleClicked, this, [this, proxy](const QModelIndex &index) {
+        const QModelIndex src = proxy->mapToSource(index);
+        if (src.isValid())
+            emit unitActivated(m_model->at(src.row()));
+    });
 
     m_status = new QLabel(tr("Loading…"));
     auto *summary = new QLabel(tr("%1 · %2 · %3 units, %4 in stock, %5 damaged")
@@ -303,6 +308,8 @@ PackageDialog::PackageDialog(ApiClient &api, const Batch &batch, QWidget *parent
                                    .arg(batch.total)
                                    .arg(batch.inStock)
                                    .arg(batch.damaged));
+    auto *hint = new QLabel(tr("Double-click a unit to see its details."));
+    hint->setObjectName("pageSub");
     auto *close = new QPushButton(tr("Close"));
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
 
@@ -310,6 +317,7 @@ PackageDialog::PackageDialog(ApiClient &api, const Batch &batch, QWidget *parent
     layout->addWidget(summary);
     layout->addWidget(table, 1);
     layout->addWidget(m_status);
+    layout->addWidget(hint);
     layout->addWidget(close, 0, Qt::AlignRight);
 
     api.get(QStringLiteral("/batches/%1/appliances").arg(batch.id), this,

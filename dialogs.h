@@ -82,6 +82,10 @@ class PackageDialog : public QDialog
 public:
     PackageDialog(ApiClient &api, const Batch &batch, QWidget *parent = nullptr);
 
+signals:
+    /// A unit was double-clicked; the receiver shows its details.
+    void unitActivated(const Appliance &item);
+
 private:
     ApplianceModel *m_model;
     QLabel *m_status;

@@ -61,7 +61,7 @@ private:
     const Appliance *applianceById(int id) const;
     void updateActions();
 
-    void showDetails(const Appliance &item);
+    bool showDetails(const Appliance &item);
     void showDetailsForSelection();
     void sellSelected();
     void reportDamage();
