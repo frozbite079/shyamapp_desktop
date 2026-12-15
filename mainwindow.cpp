@@ -21,6 +21,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardItemModel>
 #include <QStatusBar>
@@ -447,6 +448,7 @@ QWidget *MainWindow::buildInventory()
     m_table->setColumnWidth(ApplianceModel::Category, 120);
     m_table->setColumnWidth(ApplianceModel::Model, 100);
     m_table->setColumnWidth(ApplianceModel::Serial, 130);
+    m_table->setColumnWidth(ApplianceModel::Price, 150);
     m_table->setColumnWidth(ApplianceModel::Customer, 150);
     m_table->setColumnWidth(ApplianceModel::Added, 130);
     m_table->setColumnWidth(ApplianceModel::SoldOn, 130);
@@ -770,6 +772,29 @@ void MainWindow::runAction(const Appliance &item, int action)
         }
         m_api.patchJson(base + "/damage", QJsonObject{{"damage_note", note}}, this,
                         [this](const QJsonDocument &, const QString &error) { report(error, tr("Damage recorded")); });
+        break;
+    }
+    case DetailDialog::SetPrice: {
+        bool ok = false;
+        QString text = QInputDialog::getText(
+            this, tr("Set price"),
+            tr("Price of %1 in rupees (₹). Leave empty to clear:").arg(copy.name), QLineEdit::Normal,
+            copy.hasPrice() ? QString::number(copy.price, 'f', 2).remove(QRegularExpression("\\.?0+$")) : QString(),
+            &ok);
+        if (!ok)
+            return;
+        text = text.trimmed();
+        QJsonValue value; // null clears the price
+        if (!text.isEmpty()) {
+            double amount = 0;
+            if (!Util::parseRupees(text, &amount)) {
+                QMessageBox::warning(this, tr("Set price"), tr("Enter a valid amount, for example 12999 or 12999.50."));
+                return;
+            }
+            value = amount;
+        }
+        m_api.patchJson(base + "/price", QJsonObject{{"price", value}}, this,
+                        [this](const QJsonDocument &, const QString &error) { report(error, tr("Price saved")); });
         break;
     }
     case DetailDialog::ChangePhoto: {

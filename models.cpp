@@ -1,5 +1,7 @@
 #include "models.h"
 
+#include "util.h"
+
 #include <QObject>
 
 static QDateTime parseDate(const QJsonValue &v)
@@ -29,7 +31,16 @@ Appliance Appliance::fromJson(const QJsonObject &o)
     a.sold = o.value("is_sold").toBool();
     a.damaged = o.value("is_damaged").toBool();
     a.batchId = o.value("batch_id").toInt(0);
+    const QJsonValue price = o.value("price");
+    a.price = price.isDouble() ? price.toDouble() : -1;
     return a;
+}
+
+QString Appliance::priceText() const
+{
+    if (!hasPrice())
+        return {};
+    return Util::formatRupees(price);
 }
 
 QString Appliance::statusText() const

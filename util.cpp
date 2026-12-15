@@ -61,4 +61,30 @@ QString writeCsv(const QString &path, const QAbstractItemModel &model)
     return file.error() == QFileDevice::NoError ? QString() : file.errorString();
 }
 
+QString formatRupees(double amount)
+{
+    const qint64 paise = qRound64(amount * 100);
+    const QString whole = QString::number(paise / 100);
+    // Last three digits, then groups of two.
+    QString grouped = whole.right(3);
+    for (int end = whole.size() - 3; end > 0; end -= 2)
+        grouped.prepend(whole.mid(qMax(0, end - 2), end - qMax(0, end - 2)) + ',');
+    const int rem = int(paise % 100);
+    if (rem != 0)
+        grouped += QStringLiteral(".%1").arg(rem, 2, 10, QChar('0'));
+    return QStringLiteral("\u20B9 ") + grouped;
+}
+
+bool parseRupees(const QString &text, double *amount)
+{
+    QString t = text;
+    t.remove(QChar(0x20B9)).remove(',').remove(' ');
+    bool ok = false;
+    const double value = t.toDouble(&ok);
+    if (!ok || value < 0 || value > 1e10)
+        return false;
+    *amount = value;
+    return true;
+}
+
 } // namespace Util

@@ -60,7 +60,7 @@ class DetailDialog : public QDialog
 {
     Q_OBJECT
 public:
-    enum Action { None, Sell, Damage, ChangePhoto, Delete };
+    enum Action { None, Sell, Damage, ChangePhoto, SetPrice, Delete };
 
     DetailDialog(ApiClient &api, const Appliance &item, QWidget *parent = nullptr);
     Action requestedAction() const { return m_action; }

@@ -25,9 +25,12 @@ struct Appliance
     bool sold = false;
     bool damaged = false;
     int batchId = 0; // 0 = not part of a package
+    double price = -1; // rupees; negative = not set
 
     static Appliance fromJson(const QJsonObject &o);
     QString statusText() const;
+    bool hasPrice() const { return price >= 0; }
+    QString priceText() const; // "₹ 12,999", empty when not set
 };
 
 struct Batch

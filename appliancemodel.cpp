@@ -40,6 +40,7 @@ QString ApplianceModel::columnTitle(int column)
     case Model: return tr("Model");
     case Serial: return tr("Serial number");
     case Color: return tr("Color");
+    case Price: return tr("Price (₹)");
     case Status: return tr("Status");
     case Customer: return tr("Customer");
     case Added: return tr("Added");
@@ -58,6 +59,7 @@ QString ApplianceModel::cellText(const Appliance &a, int column)
     case Model: return a.model;
     case Serial: return a.serial;
     case Color: return a.color;
+    case Price: return a.priceText();
     case Status: return a.statusText();
     case Customer:
         if (!a.sold)
@@ -82,6 +84,7 @@ QVariant ApplianceModel::data(const QModelIndex &index, int role) const
     case Qt::UserRole: // sort key
         switch (index.column()) {
         case Id: return a.id;
+        case Price: return a.price;
         case Added: return a.createdAt;
         case SoldOn: return a.soldAt;
         case Package: return a.batchId;

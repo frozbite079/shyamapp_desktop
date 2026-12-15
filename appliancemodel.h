@@ -17,6 +17,7 @@ public:
         Model,
         Serial,
         Color,
+        Price,
         Status,
         Customer,
         Added,

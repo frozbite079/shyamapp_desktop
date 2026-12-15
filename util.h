@@ -16,4 +16,11 @@ QString writeCsv(const QString &path, const QAbstractItemModel &model);
 
 QString csvField(const QString &value);
 
+/// "₹ 12,34,567" (Indian digit grouping); paise are shown only when non-zero.
+QString formatRupees(double amount);
+
+/// Parses what an admin types ("12999", "₹ 12,999.50"). Returns false for
+/// anything that is not a non-negative amount.
+bool parseRupees(const QString &text, double *amount);
+
 } // namespace Util

@@ -193,6 +193,7 @@ DetailDialog::DetailDialog(ApiClient &api, const Appliance &item, QWidget *paren
     auto *form = new QFormLayout;
     form->addRow(new QLabel(QStringLiteral("<h3>%1</h3>").arg(item.name.toHtmlEscaped())));
     addRow(form, tr("Status"), item.statusText());
+    addRow(form, tr("Price"), item.hasPrice() ? item.priceText() : tr("Not set"));
     addRow(form, tr("Category"), item.category);
     addRow(form, tr("Model"), item.model);
     addRow(form, tr("Serial number"), item.serial);
@@ -215,12 +216,14 @@ DetailDialog::DetailDialog(ApiClient &api, const Appliance &item, QWidget *paren
     sell->setEnabled(!item.sold);
     auto *damage = new QPushButton(tr("Report damage…"));
     damage->setEnabled(!item.damaged);
+    auto *price = new QPushButton(tr("Set price…"));
     auto *photo = new QPushButton(tr("Change photo…"));
     auto *del = new QPushButton(tr("Delete…"));
     auto *close = new QPushButton(tr("Close"));
     close->setDefault(true);
     connect(sell, &QPushButton::clicked, this, [this]() { request(Sell); });
     connect(damage, &QPushButton::clicked, this, [this]() { request(Damage); });
+    connect(price, &QPushButton::clicked, this, [this]() { request(SetPrice); });
     connect(photo, &QPushButton::clicked, this, [this]() { request(ChangePhoto); });
     connect(del, &QPushButton::clicked, this, [this]() { request(Delete); });
     connect(close, &QPushButton::clicked, this, &QDialog::reject);
@@ -228,6 +231,7 @@ DetailDialog::DetailDialog(ApiClient &api, const Appliance &item, QWidget *paren
     auto *actions = new QHBoxLayout;
     actions->addWidget(sell);
     actions->addWidget(damage);
+    actions->addWidget(price);
     actions->addWidget(photo);
     actions->addWidget(del);
     actions->addStretch();
