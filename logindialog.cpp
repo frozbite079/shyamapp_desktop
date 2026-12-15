@@ -20,6 +20,7 @@ LoginDialog::LoginDialog(QWidget *parent)
 
     auto *brand = new QLabel;
     brand->setAlignment(Qt::AlignCenter);
+    brand->setStyleSheet("background: #ffffff; border: 1px solid #e6eaf2; border-radius: 18px; padding: 6px;");
     brand->setPixmap(QPixmap(QStringLiteral(":/logo_full.jpeg")).scaledToWidth(240, Qt::SmoothTransformation));
     auto *sub = new QLabel(tr("Shyam Agencies Dabhoi – sign in to continue"));
     sub->setAlignment(Qt::AlignCenter);
